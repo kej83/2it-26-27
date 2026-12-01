@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <title>Jobbsøkere</title>
+</head>
+<body>
+  <h1>Jobbsøkere</h1>
+
+  <% if (sokere.length === 0) { %>
+    <p>Ingen har registrert seg ennå.</p>
+  <% } else { %>
+    <p>Det er <%= sokere.length %> registrerte søkere.</p>
+    <table>
+      <tr><th>Fornavn</th><th>Etternavn</th><th>Alder</th><th>Førerkort</th></tr>
+      <% sokere.forEach((soker) => { %>
+        <tr>
+          <td><%= soker.fornavn %></td>
+          <td><%= soker.etternavn %></td>
+          <td><%= soker.alder %></td>
+          <td>
+            <% if (soker.forerkort) { %>Ja<% } else { %>Nei<% } %>
+          </td>
+        </tr>
+      <% }); %>
+    </table>
+  <% } %>
+
+  <p><a href="/">Registrer en ny søker</a></p>
+</body>
+</html>

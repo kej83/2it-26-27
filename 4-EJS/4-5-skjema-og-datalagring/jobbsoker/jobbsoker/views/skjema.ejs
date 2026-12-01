@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <title>Registrer jobbsøker</title>
+</head>
+<body>
+  <h1>Registrer deg som jobbsøker</h1>
+
+  <form method="post" action="/registrer">
+    <p>
+      <label for="fornavn">Fornavn</label><br>
+      <input id="fornavn" name="fornavn" required>
+    </p>
+    <p>
+      <label for="etternavn">Etternavn</label><br>
+      <input id="etternavn" name="etternavn" required>
+    </p>
+    <p>
+      <label for="alder">Alder</label><br>
+      <input id="alder" name="alder" type="number" min="15" max="99" required>
+    </p>
+    <p>
+      <label for="forerkort">Har førerkort</label><br>
+      <select id="forerkort" name="forerkort" required>
+        <option value="">Velg</option>
+        <option value="ja">Ja</option>
+        <option value="nei">Nei</option>
+      </select>
+    </p>
+    <button type="submit">Registrer</button>
+  </form>
+
+  <p><a href="/sokere">Se alle søkere</a></p>
+</body>
+</html>

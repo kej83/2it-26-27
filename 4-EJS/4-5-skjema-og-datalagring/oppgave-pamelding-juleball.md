@@ -16,7 +16,7 @@ I del 1 lager du en app med disse adressene:
 | `/meld-pa` | POST | Tar imot skjemaet, lagrer deltakeren og sender deg videre til lista |
 | `/paameldte` | GET | Viser alle som har meldt seg på |
 
-Deltakerne lagres i en array i filen `paameldte.js`. I del 2 bygger du videre på appen med det elevrådet og kjøkkenet trenger.
+Deltakerne lagres i filen `paameldte.json`, slik at de ikke forsvinner når serveren starter på nytt. I del 2 bygger du videre på appen med det elevrådet og kjøkkenet trenger.
 
 ## Del 1: Steg for steg
 
@@ -37,6 +37,7 @@ Lag denne strukturen:
 juleball/
 ├── server.js
 ├── paameldte.js
+├── paameldte.json   ← lages av programmet første gang noen melder seg på
 ├── package.json
 └── views/
     ├── skjema.ejs
@@ -45,19 +46,31 @@ juleball/
 
 ### Steg 2: Lagringen og serveren
 
-`paameldte.js` inneholder bare en tom array som vi legger deltakerne inn i:
+`paameldte.js` tar seg av lagringen. Den leser påmeldingene fra `paameldte.json` når serveren starter, og har en funksjon som skriver dem til fila:
 
 ```javascript
-// Her lagres alle som har meldt seg på.
-// Lista ligger i minnet, så den blir tom når serveren starter på nytt.
-export const paameldte = [];
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+
+const FIL = "paameldte.json";
+
+// Ved oppstart: les påmeldingene fra fila hvis den finnes, ellers start med en tom liste
+export const paameldte = existsSync(FIL) ? JSON.parse(readFileSync(FIL, "utf-8")) : [];
+
+// Skriver hele lista til fila. Kalles etter hver endring.
+export function lagre() {
+  writeFileSync(FIL, JSON.stringify(paameldte, null, 2));
+}
 ```
+
+- `existsSync` sjekker om fila finnes. Første gang finnes den ikke, og da starter vi med en tom array.
+- `JSON.parse` gjør teksten i fila om til en array, og `JSON.stringify` gjør arrayen om til tekst igjen. Det så du i notatappen i den første Node-økta.
+- Mens serveren kjører, ligger lista i minnet. Fila leses bare når serveren starter, og skrives hver gang `lagre()` blir kalt.
 
 Start `server.js` slik:
 
 ```javascript
 import express from "express";
-import { paameldte } from "./paameldte.js";
+import { paameldte, lagre } from "./paameldte.js";
 
 const app = express();
 
@@ -158,6 +171,7 @@ app.post("/meld-pa", (req, res) => {
   };
 
   paameldte.push(deltaker);
+  lagre(); // skriver lista til paameldte.json
   res.redirect("/paameldte");
 });
 ```
@@ -166,8 +180,9 @@ Slik virker ruten:
 
 1. `app.post` svarer på skjemaer som sendes med `method="post"`. Vanlige lenker og adresser du skriver inn, er `GET`.
 2. Vi lager et objekt av feltene i `req.body`. Alt fra et skjema er tekst, så antall billetter gjøres om med `Number()`.
-3. `push` legger deltakeren bakerst i arrayen fra `paameldte.js`.
-4. `res.redirect` sender nettleseren videre til lista, i stedet for å vise en side direkte.
+3. `push` legger deltakeren bakerst i arrayen i minnet.
+4. `lagre()` skriver hele lista til `paameldte.json`. Uten denne linja ville påmeldingen bare ligget i minnet og forsvunnet ved neste omstart.
+5. `res.redirect` sender nettleseren videre til lista, i stedet for å vise en side direkte.
 
 ### Steg 5: Lista over påmeldte
 
@@ -222,7 +237,8 @@ Sjekk at alt virker:
 - [ ] Meld på tre personer med ulike valg. Etter hver påmelding havner du på lista, og den nye personen står nederst.
 - [ ] Prøv å sende skjemaet uten å velge klasse. Nettleseren skal stoppe deg.
 - [ ] Åpne *Network*-fanen (F12) og meld på en person. Klikk på forespørselen til `meld-pa`, og finn dataene fra skjemaet under *Payload*. Statuskoden er 302, som betyr «gå videre til en annen side».
-- [ ] Lagre en endring i `server.js`. Hva skjer med lista, og hvorfor?
+- [ ] Åpne `paameldte.json` i VS Code og se hvordan dataene er lagret.
+- [ ] Stopp serveren med Ctrl+C og start den igjen. Er påmeldingene fortsatt der?
 
 Lagre med Git når alt virker.
 
@@ -248,7 +264,7 @@ Eksempel: Kari tar vegetar og 2 billetter, og Ola tar vanlig og 1 billett. Da bl
 
 Etter påmeldingen skal man ikke havne på lista, men på en egen side, for eksempel `/takk/3`, som sier «Takk, Kari! Du er påmeldt med 2 billetter. Å betale: 500 kr.»
 
-Hint: hver deltaker trenger en `id`, slik meldingene hadde i klassechatten. Siden finner deltakeren med `req.params`.
+Hint: hver deltaker trenger en `id`, slik meldingene hadde i klassechatten. Siden finner deltakeren med `req.params`. Husk at serveren kan starte på nytt: hvilken `id` får neste deltaker da? Den må ikke være lik en som allerede ligger i fila.
 
 ### 4. Ikke stol på nettleseren
 
@@ -272,6 +288,6 @@ Tips: test med en lavere grense enn 120, for eksempel 5, så slipper du å melde
 
 - **Behold det som er skrevet:** Når skjemaet vises på nytt etter en feil, er alt man skrev borte. Få feltene, også nedtrekkslistene, til å beholde verdiene.
 - **Én klasse om gangen:** Lag `/klasse/:klasse`, som bare viser påmeldte fra én klasse, og lenker til VG1, VG2 og VG3 øverst på lista.
-- **Ikke mist påmeldingene:** Hver gang serveren starter på nytt, forsvinner alt. Lagre påmeldingene i `paameldte.json` hver gang noen melder seg på, og les filen når serveren starter. Du kan bruke `readFileSync` og `writeFileSync` fra den aller første Node-økta.
+- **Meld av:** Legg til en knapp «Meld av» ved hver deltaker på lista. Knappen er et lite skjema med `method="post"` og `action="/avmeld/ID"`. Ruten skal fjerne deltakeren og lagre fila. Hint: `findIndex` finner plassen i arrayen, og `splice` fjerner et element. Hvorfor bør dette være et skjema med POST, og ikke en vanlig lenke?
 
 Når du er ferdig, lager du en `README.md` som forklarer hvordan appen startes og hvilke adresser den har. Last prosjektet opp til GitHub.

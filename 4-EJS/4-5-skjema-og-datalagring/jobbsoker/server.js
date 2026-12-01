@@ -1,5 +1,5 @@
 import express from "express";
-import { sokere } from "./sokere.js";
+import { sokere, lagre } from "./sokere.js";
 
 const app = express();
 
@@ -11,7 +11,6 @@ app.get("/", (req, res) => {
   res.render("skjema");
 });
 
-// <form method="post" action="/registrer">
 // Tar imot skjemaet og lagrer søkeren
 app.post("/registrer", (req, res) => {
   const soker = {
@@ -22,6 +21,7 @@ app.post("/registrer", (req, res) => {
   };
 
   sokere.push(soker);
+  lagre(); // skriver lista til sokere.json
   res.redirect("/sokere");
 });
 
